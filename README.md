@@ -1,5 +1,7 @@
 # Recruitment Scrape
 
+Live demo: https://cmoneysniper.github.io/recruitment-scrape/
+
 A single-page tracker for recruiting roles pulled from a list of company career sites each Monday. Roles are grouped by industry (Tech, Retail & consumer goods, Automotive, Apparel, Tennis, Entertainment) plus a UK page, and split into tiers: MBA 2027, Priority, Non-priority and Stretch.
 
 Features:
@@ -12,4 +14,4 @@ Features:
 
 ## Note on data
 
-This page was built as a Claude artifact. The role data and ticks live in the artifact's own data store (`window.claude`), so opening `index.html` on its own shows the empty "Roles are not available in this view" state. Hosting it elsewhere would need a different data source in `start()`.
+This page was built as a Claude artifact. Inside Claude, the role data and ticks come from the artifact's own data store (`window.claude`). When the page is opened anywhere else, such as the GitHub Pages demo, it loads a small set of fictional sample roles instead (see `SAMPLE` in `index.html`), and ticks are not saved.
