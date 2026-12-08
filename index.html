@@ -1,0 +1,690 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Recruitment Scrape</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one working column. Section nav across the top (Summary, six industries, UK, Companies). Industry and UK pages open on tier tabs with full role cards; Summary lists every tier as compact rows. */
+:root {
+  --bg: #F1F5F3; --surface: #FFFFFF; --ink: #14231D; --muted: #586A62; --line: #D3DCD7;
+  --court: #23508F; --surround: #26694C; --ball: #D9EA4E; --on-ball: #1B2405;
+  --warn: #8A5A00; --warn-bg: #FBF1D8; --out: #9A3B2E;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1715; --surface: #18221F; --ink: #E7EEEA; --muted: #97A8A0; --line: #2B3A35;
+    --court: #93B8EE; --surround: #7FC8A3; --ball: #D9EA4E; --on-ball: #1B2405;
+    --warn: #E9C46A; --warn-bg: #2E2710; --out: #F0A090; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1715; --surface: #18221F; --ink: #E7EEEA; --muted: #97A8A0; --line: #2B3A35;
+  --court: #93B8EE; --surround: #7FC8A3; --ball: #D9EA4E; --on-ball: #1B2405;
+  --warn: #E9C46A; --warn-bg: #2E2710; --out: #F0A090; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 900px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 72px; display: flex; flex-direction: column; gap: 24px; }
+a { color: var(--court); }
+:focus-visible { outline: 2px solid var(--court); outline-offset: 2px; border-radius: 4px; }
+button, select { font: inherit; color: inherit; cursor: pointer; }
+.label { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.mast { display: flex; flex-direction: column; gap: 6px; }
+.mast h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 6vw, 42px); line-height: 1.05; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+.mast p { margin: 0; color: var(--muted); max-width: 66ch; }
+
+.nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.nav button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 500; color: var(--muted); display: inline-flex; gap: 6px; align-items: baseline; }
+.nav button .num { font-size: 12px; }
+.nav button:hover { color: var(--ink); border-color: var(--muted); }
+.nav button[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.nav .sep { width: 1px; background: var(--line); margin: 2px 4px; }
+
+.tally { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-block: 14px; border-block: 1px solid var(--line); }
+.tally div { display: flex; align-items: baseline; gap: 8px; }
+.tally .num { font-size: 22px; font-weight: 500; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.toolbar label { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.toolbar select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+.toolbar-wrap { display: flex; flex-direction: column; gap: 12px; }
+.weektabs .tab { padding: 8px 12px; font-size: 14px; }
+.hint { color: var(--muted); font-size: 14px; }
+.toggle { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 500; }
+.toggle[aria-pressed="true"] { border-color: var(--court); color: var(--court); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; margin-bottom: -1px; color: var(--muted); font-weight: 500; white-space: nowrap; display: flex; align-items: baseline; gap: 8px; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tab .num { font-size: 13px; }
+.tier-note { margin: 0; color: var(--muted); max-width: 66ch; }
+
+/* Full role cards */
+.roles { display: flex; flex-direction: column; gap: 14px; }
+.role { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; }
+.role.out { opacity: 0.6; }
+.ticks { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
+.tick { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tick input { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin: 0; border: 2px solid var(--muted); border-radius: 6px; background: var(--surface); cursor: pointer; display: grid; place-content: center; }
+.tick input::after { content: ""; width: 12px; height: 7px; border-left: 3px solid var(--on-ball); border-bottom: 3px solid var(--on-ball); transform: rotate(-45deg) translateY(-1px); opacity: 0; }
+.tick input:checked { background: var(--ball); border-color: var(--ball); }
+.tick input:checked::after { opacity: 1; }
+.tick.no input::after { width: 14px; height: 3px; border: 0; background: #fff; transform: none; }
+.tick.no input:checked { background: var(--out); border-color: var(--out); }
+.tick input:disabled { cursor: default; opacity: 0.55; }
+.tick label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); cursor: pointer; text-align: center; line-height: 1.2; max-width: 7em; }
+.role-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.role-top { display: flex; flex-direction: column; gap: 4px; }
+.role h3 { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.role h3 a, .srow a.t { color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 3px; }
+.role h3 a:hover, .srow a.t:hover { color: var(--court); text-decoration-color: currentColor; }
+.role.applied h3 a { color: var(--muted); }
+.byline { color: var(--muted); font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.chip.mba { background: var(--ball); border-color: var(--ball); color: var(--on-ball); }
+.chip.done { border-color: var(--surround); color: var(--surround); }
+.chip.flag { background: var(--warn-bg); border-color: var(--warn-bg); color: var(--warn); }
+.chip.new { border-color: var(--court); color: var(--court); }
+.chip.outc { border-color: var(--out); color: var(--out); }
+.summary { margin: 0; max-width: 66ch; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14.5px; }
+.facts dt { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.caveat { margin: 0; font-size: 14.5px; color: var(--muted); max-width: 66ch; }
+.open-link { align-self: flex-start; font-weight: 500; }
+
+/* Summary rows */
+.tier-block { display: flex; flex-direction: column; gap: 10px; }
+.tier-block h2 { font-family: var(--display); font-weight: 700; font-size: 22px; margin: 0; display: flex; align-items: baseline; gap: 10px; letter-spacing: -0.01em; }
+.slist { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 0; padding: 0; list-style: none; }
+.srow { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 4px 12px; padding: 10px 14px; border-top: 1px solid var(--line); align-items: center; }
+.srow:first-child { border-top: 0; }
+.srow.out { opacity: 0.55; }
+.srow .tick input { width: 20px; height: 20px; border-radius: 5px; }
+.srow .tick input::after { width: 9px; height: 5px; border-left-width: 2.5px; border-bottom-width: 2.5px; }
+.srow .tick.no input::after { width: 10px; height: 2.5px; }
+.srow-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.srow a.t { font-weight: 600; overflow-wrap: anywhere; }
+.srow-meta { color: var(--muted); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
+.srow-meta .chip { font-size: 10px; padding: 1px 6px; }
+.srow.skip { grid-template-columns: minmax(0, 1fr); }
+.skip-reason { font-size: 14px; }
+#skip-q { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 14px; color: var(--ink); width: min(320px, 70vw); }
+.legend { margin: 0; font-size: 13px; color: var(--muted); }
+
+.weeklog { display: flex; flex-direction: column; gap: 8px; }
+.weeklog details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; }
+.weeklog summary { cursor: pointer; font-weight: 500; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.weeklog p { margin: 8px 0 0; color: var(--muted); font-size: 14.5px; }
+
+/* Companies */
+.co-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.co-tools p { margin: 0; color: var(--muted); max-width: 60ch; }
+.group { display: flex; flex-direction: column; gap: 10px; }
+.group h2 { font-family: var(--display); font-weight: 700; font-size: 20px; margin: 0; display: flex; align-items: baseline; gap: 10px; letter-spacing: -0.01em; }
+.co-list { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 0; padding: 0; list-style: none; }
+.co { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: 4px 18px; padding: 10px 16px; border-top: 1px solid var(--line); align-items: baseline; }
+.co:first-child { border-top: 0; }
+.co.pick { grid-template-columns: auto minmax(0, 14.5rem) minmax(0, 1fr); align-items: center; }
+.co-sub { padding: 10px 16px 6px; border-top: 1px solid var(--line); background: var(--bg); }
+.co-sub:first-child { border-top: 0; border-radius: 10px 10px 0 0; }
+.co-name { font-weight: 500; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.co-name a { color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 3px; }
+.co-note { color: var(--muted); font-size: 14.5px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
+.chip.local { border-color: var(--court); color: var(--court); }
+.tick.sm input { width: 20px; height: 20px; border-radius: 5px; }
+.tick.sm input::after { width: 9px; height: 5px; border-left-width: 2.5px; border-bottom-width: 2.5px; }
+
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 24px 20px; color: var(--muted); }
+.empty strong { display: block; color: var(--ink); font-family: var(--display); font-size: 18px; margin-bottom: 4px; }
+.notice { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 10px 14px; font-size: 14.5px; }
+
+@media (max-width: 560px) {
+  .role { padding: 16px; gap: 4px 12px; }
+  .facts { grid-template-columns: 1fr; gap: 2px; }
+  .facts dd { padding-bottom: 8px; }
+  .co { grid-template-columns: 1fr; }
+  .co.pick { grid-template-columns: auto minmax(0, 1fr); }
+  .co.pick .co-note { grid-column: 2; }
+  .srow { padding: 10px 12px; gap: 4px 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tick input, .tab, .nav button { transition: background-color .12s, border-color .12s, color .12s; }
+}
+</style>
+
+<div class="wrap" id="app">
+  <header class="mast">
+    <h1>Recruitment Scrape</h1>
+    <p>Roles from the career sites on your list, refreshed every Monday.</p>
+  </header>
+  <div class="empty"><strong>Loading your roles</strong>Roles appear here sorted by industry, with a summary of everything and a separate UK page.</div>
+</div>
+
+<script>
+(function () {
+  var TIERS = [
+    { id: "mba", name: "MBA 2027", note: "MBA-level and campus-hire roles for graduates starting around May 2027." },
+    { id: "priority", name: "Priority", note: "Non-technical strategy & operations and program management roles that fit your experience." },
+    { id: "nonpriority", name: "Non-priority", note: "Other good fits on experience, mostly experienced-hire roles that would start before you graduate." },
+    { id: "stretch", name: "Stretch", note: "A reach on responsibilities, but interesting enough to consider." }
+  ];
+  var INDUSTRIES = [
+    { id: "tech", name: "Tech", group: "Tech" },
+    { id: "retail", name: "Retail & consumer goods", short: "Retail", group: "Retail and consumer goods" },
+    { id: "automotive", name: "Automotive", group: "Automotive" },
+    { id: "apparel", name: "Apparel", group: "Apparel" },
+    { id: "tennis", name: "Tennis", group: "Tennis" },
+    { id: "entertainment", name: "Entertainment", group: "Entertainment" }
+  ];
+  var GROUPS = INDUSTRIES.map(function (i) { return i.group; });
+  var AUTH_FLAG = { unstated: "Sponsorship not stated", restricted: "Work authorisation required", sponsors: "Sponsors visas" };
+  var SITE_STATUS = { browser: "Needs your browser", missing: "Not found", blocked: "Can't be read", parent: "Under parent site" };
+  // Fallback for roles saved before jobs carried an "industry" field.
+  var COMPANY_RULES = [
+    ["Amazon (Amazon MGM", "Entertainment"], ["Apple (Apple Music", "Entertainment"], ["Google (YouTube", "Entertainment"], ["YouTube", "Entertainment"],
+    ["TikTok", "Entertainment"], ["Disney", "Entertainment"], ["NBCU", "Entertainment"], ["Netflix", "Entertainment"], ["Lionsgate", "Entertainment"],
+    ["Paramount", "Entertainment"], ["Sony", "Entertainment"], ["Spotify", "Entertainment"], ["Warner", "Entertainment"], ["SiriusXM", "Entertainment"],
+    ["Live Nation", "Entertainment"], ["AEG", "Entertainment"], ["Madison Square", "Entertainment"], ["A24", "Entertainment"], ["Universal Music", "Entertainment"],
+    ["Wasserman", "Tennis"], ["USTA", "Tennis"], ["ATP", "Tennis"], ["WTA", "Tennis"], ["ITF", "Tennis"], ["Tennis", "Tennis"], ["Wilson", "Tennis"],
+    ["IMG", "Tennis"], ["Octagon", "Tennis"], ["WME", "Tennis"], ["Babolat", "Tennis"], ["Yonex", "Tennis"], ["All England", "Tennis"],
+    ["Fanatics", "Apparel"], ["Deckers", "Apparel"], ["Hoka", "Apparel"], ["Fabletics", "Apparel"], ["Gap", "Apparel"], ["Athleta", "Apparel"], ["New Balance", "Apparel"],
+    ["Nike", "Apparel"], ["Ralph", "Apparel"], ["VF ", "Apparel"], ["Vuori", "Apparel"], ["lululemon", "Apparel"], ["Alo", "Apparel"], ["Adidas", "Apparel"],
+    ["Under Armour", "Apparel"], ["Puma", "Apparel"], ["Asics", "Apparel"], ["Brooks", "Apparel"], ["On ", "Apparel"], ["Gymshark", "Apparel"], ["Amer", "Apparel"],
+    ["Columbia", "Apparel"], ["Patagonia", "Apparel"], ["Lacoste", "Apparel"], ["Uniqlo", "Apparel"],
+    ["BMW", "Automotive"], ["Ferrari", "Automotive"], ["Ford", "Automotive"], ["GM", "Automotive"], ["General Motors", "Automotive"], ["Honda", "Automotive"],
+    ["Hyundai", "Automotive"], ["JLR", "Automotive"], ["Jaguar", "Automotive"], ["Kia", "Automotive"], ["Mercedes", "Automotive"], ["Rivian", "Automotive"],
+    ["Subaru", "Automotive"], ["Tesla", "Automotive"], ["Toyota", "Automotive"], ["Lucid", "Automotive"], ["Stellantis", "Automotive"], ["Nissan", "Automotive"],
+    ["Volkswagen", "Automotive"], ["Audi", "Automotive"], ["Porsche", "Automotive"], ["Lamborghini", "Automotive"], ["Bentley", "Automotive"], ["Aston", "Automotive"],
+    ["McLaren", "Automotive"], ["Volvo", "Automotive"], ["Formula", "Automotive"], ["NASCAR", "Automotive"], ["IndyCar", "Automotive"], ["Penske", "Automotive"],
+    ["Williams", "Automotive"], ["Red Bull", "Automotive"], ["Haas", "Automotive"], ["Cadillac", "Automotive"],
+    ["Chewy", "Retail and consumer goods"], ["Colgate", "Retail and consumer goods"], ["Est", "Retail and consumer goods"], ["Home Depot", "Retail and consumer goods"],
+    ["Johnson", "Retail and consumer goods"], ["Kenvue", "Retail and consumer goods"], ["Macy", "Retail and consumer goods"], ["Mondelez", "Retail and consumer goods"],
+    ["Nestl", "Retail and consumer goods"], ["P&G", "Retail and consumer goods"], ["PepsiCo", "Retail and consumer goods"], ["Unilever", "Retail and consumer goods"],
+    ["Walmart", "Retail and consumer goods"], ["Wayfair", "Retail and consumer goods"], ["Target", "Retail and consumer goods"], ["Costco", "Retail and consumer goods"],
+    ["Lowe", "Retail and consumer goods"], ["Best Buy", "Retail and consumer goods"], ["Sephora", "Retail and consumer goods"], ["Ulta", "Retail and consumer goods"],
+    ["Kimberly", "Retail and consumer goods"], ["Coca-Cola", "Retail and consumer goods"], ["L'Or", "Retail and consumer goods"], ["Mars", "Retail and consumer goods"],
+    ["Kraft", "Retail and consumer goods"]
+  ];
+
+  var app = document.getElementById("app");
+  var db = null;
+  var pending = {}, pendingOut = {}, pendingPick = {};
+  var S = { phase: "loading", weeks: [], jobs: [], status: {}, out: {}, lists: {}, picks: {}, skipped: [], skipQ: "", onlyIssues: false, canWrite: true, notice: "",
+    week: "all", showOut: false, showOld: false, view: readHash() };
+  var MAX_AGE = 20;
+  try { var sw = localStorage.getItem("rs-week"); if (sw) S.week = sw; } catch (e) {}
+
+  function readHash() {
+    var t = (location.hash || "").replace(/^#/, "");
+    var parts = t.split(".");
+    var tier = /^(mba|priority|nonpriority|stretch)$/.test(parts[1] || "") ? parts[1] : "mba";
+    if (parts[0] === "uk") return { page: "uk", tier: tier };
+    if (INDUSTRIES.some(function (i) { return i.id === parts[0]; })) return { page: "ind", ind: parts[0], tier: tier };
+    if (t === "skipped") return { page: "skipped" };
+    if (t === "companies" || t === "companies.suggested") return { page: "companies", tab: t === "companies" ? "yours" : "suggested" };
+    return { page: "summary" };
+  }
+  function token(v) {
+    if (v.page === "ind") return v.ind + "." + v.tier;
+    if (v.page === "uk") return "uk." + v.tier;
+    if (v.page === "skipped") return "skipped";
+    if (v.page === "companies") return v.tab === "suggested" ? "companies.suggested" : "companies";
+    return "summary";
+  }
+  function go(view, keepScroll) {
+    S.view = view; S.notice = "";
+    try { history.replaceState(null, "", "#" + token(view)); } catch (e) { try { location.hash = token(view); } catch (e2) {} }
+    render();
+    if (!keepScroll) { try { window.scrollTo(0, 0); } catch (e) {} }
+  }
+  window.addEventListener("hashchange", function () { S.view = readHash(); S.notice = ""; render(); });
+
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, "");
+      else el.setAttribute(k, v);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function str(v) { return typeof v === "string" ? v : ""; }
+  function fmtDate(iso, withYear) {
+    var d = new Date(str(iso).slice(0, 10) + "T12:00:00");
+    if (isNaN(d)) return str(iso);
+    var o = { day: "numeric", month: "short" };
+    if (withYear) o.year = "numeric";
+    return d.toLocaleDateString("en-GB", o);
+  }
+  function httpsUrl(u) { return /^https:\/\//.test(str(u)) ? u : ""; }
+  function daysSince(iso) {
+    var d = new Date(str(iso).slice(0, 10) + "T12:00:00");
+    if (isNaN(d)) return null;
+    var now = new Date(); now.setHours(12, 0, 0, 0);
+    return Math.max(0, Math.round((now - d) / 86400000));
+  }
+  function tooOld(j) { var pi = postedInfo(j); return !!(pi && pi.days > MAX_AGE); }
+  function ago(n) { return n === 0 ? "today" : n === 1 ? "1 day ago" : n + " days ago"; }
+  // Posted date when the posting showed one; otherwise fall back to the week the run first found it.
+  function postedInfo(j) {
+    var p = str(j.posted), n = daysSince(p);
+    if (p && n != null) return { known: true, days: n, full: fmtDate(p, true) + " (" + (j.postedApprox ? "about " : "") + ago(n) + ")", short: "Posted " + (j.postedApprox ? "~" : "") + ago(n) };
+    var w = daysSince(j.week);
+    if (w == null) return null;
+    return { known: false, days: w, full: "Not shown on the posting. First seen " + fmtDate(j.week, true) + " (" + ago(w) + ")", short: "First seen " + ago(w) };
+  }
+
+  function industryOf(j) {
+    if (GROUPS.indexOf(str(j.industry)) >= 0) return j.industry;
+    var c = str(j.company);
+    for (var i = 0; i < COMPANY_RULES.length; i++) if (c.indexOf(COMPANY_RULES[i][0]) === 0) return COMPANY_RULES[i][1];
+    return "Tech";
+  }
+  function isUK(j) { return str(j.region).toUpperCase() === "UK"; }
+  function isApplied(id) { var s = S.status[id]; return !!(s && s.applied); }
+  function isOut(id) { var s = S.out[id]; return !!(s && s.out); }
+  function latestWeek() { return S.weeks.length ? S.weeks[0].id : ""; }
+
+  function sortJobs(list) {
+    var rankT = { mba: 0, priority: 1, nonpriority: 2, stretch: 3 };
+    return list.slice().sort(function (a, b) {
+      return (isOut(a.id) - isOut(b.id)) || (isApplied(a.id) - isApplied(b.id)) || (rankT[a.tier] - rankT[b.tier]) ||
+        str(b.week).localeCompare(str(a.week)) || (a.order || 0) - (b.order || 0) || str(a.title).localeCompare(str(b.title));
+    });
+  }
+  // Jobs after the week filter; not-interested ones are kept so counts can show them.
+  function pool(filter) {
+    return S.jobs.filter(function (j) { return (S.week === "all" || j.week === S.week) && filter(j) && (S.showOld || !tooOld(j)); });
+  }
+  function visible(list) { return S.showOut ? list : list.filter(function (j) { return !isOut(j.id); }); }
+  function byTier(list, tier) { return list.filter(function (j) { return j.tier === tier; }); }
+
+  function mast(title, sub) {
+    return h("header", { class: "mast" }, [h("h1", { text: title }), sub ? h("p", { text: sub }) : null]);
+  }
+  function empty(head, body) { return h("div", { class: "empty" }, [h("strong", { text: head }), body]); }
+
+  function nav() {
+    var v = S.view, base = S.jobs.filter(function (j) { return !isOut(j.id) && (S.week === "all" || j.week === S.week) && (S.showOld || !tooOld(j)); });
+    function count(f) { return base.filter(f).length; }
+    function btn(label, cur, n, onclick) {
+      return h("button", { type: "button", "aria-current": cur ? "page" : null, onclick: onclick },
+        [h("span", { text: label }), n != null && S.phase === "ready" ? h("span", { class: "num", text: String(n) }) : null]);
+    }
+    var tier = v.tier || "mba";
+    var kids = [btn("Summary", v.page === "summary", null, function () { go({ page: "summary" }); }), h("span", { class: "sep", "aria-hidden": "true" })];
+    INDUSTRIES.forEach(function (ind) {
+      kids.push(btn(ind.short || ind.name, v.page === "ind" && v.ind === ind.id,
+        count(function (j) { return !isUK(j) && industryOf(j) === ind.group; }),
+        function () { go({ page: "ind", ind: ind.id, tier: tier }); }));
+    });
+    kids.push(btn("UK", v.page === "uk", count(isUK), function () { go({ page: "uk", tier: tier }); }));
+    kids.push(h("span", { class: "sep", "aria-hidden": "true" }));
+    kids.push(btn("Skipped", v.page === "skipped", null, function () { go({ page: "skipped" }); }));
+    kids.push(btn("Companies", v.page === "companies", null, function () { go({ page: "companies", tab: "yours" }); }));
+    return h("nav", { class: "nav", "aria-label": "Sections" }, kids);
+  }
+
+  function weekCount(filter, wid) {
+    return S.jobs.filter(function (j) { return (wid === "all" || j.week === wid) && filter(j) && !isOut(j.id) && (S.showOld || !tooOld(j)); }).length;
+  }
+  function toolbar(listForOutCount, filter) {
+    var cur = S.weeks.some(function (w) { return w.id === S.week; }) ? S.week : "all";
+    var tabs = [{ id: "all", name: "All weeks" }].concat(S.weeks.map(function (w) {
+      return { id: w.id, name: "Week of " + fmtDate(w.date || w.id) };
+    }));
+    var weekTabs = h("div", { class: "tabs weektabs", role: "tablist", "aria-label": "Weeks" }, tabs.map(function (t) {
+      return h("button", { class: "tab", type: "button", role: "tab", id: "wk-" + t.id, "aria-selected": String(cur === t.id),
+        onclick: function () { S.week = t.id; try { localStorage.setItem("rs-week", S.week); } catch (er) {} render(); } },
+        [h("span", { text: t.name }), h("span", { class: "num", text: String(weekCount(filter, t.id)) })]);
+    }));
+    var outN = listForOutCount.filter(function (j) { return isOut(j.id); }).length;
+    var oldN = S.jobs.filter(function (j) { return (cur === "all" || j.week === cur) && filter(j) && tooOld(j); }).length;
+    return h("div", { class: "toolbar-wrap" }, [weekTabs, h("div", { class: "toolbar" }, [
+      h("span", { class: "hint", text: "Showing roles posted in the last " + MAX_AGE + " days." }),
+      h("button", { class: "toggle", type: "button", id: "show-old", "aria-pressed": String(S.showOld),
+        text: S.showOld ? "Hide older roles" : "Show older roles (" + oldN + ")",
+        onclick: function () { S.showOld = !S.showOld; render(); } }),
+      h("button", { class: "toggle", type: "button", id: "show-out", "aria-pressed": String(S.showOut),
+        text: S.showOut ? "Hide not interested" : "Show not interested (" + outN + ")",
+        onclick: function () { S.showOut = !S.showOut; render(); } })
+    ])]);
+  }
+  function notices() {
+    var out = [];
+    if (S.notice) out.push(h("div", { class: "notice", role: "status", text: S.notice }));
+    if (!S.canWrite && !S.notice) out.push(h("div", { class: "notice", text: "You have view-only access, so ticks cannot be changed here." }));
+    return out;
+  }
+
+  function tickBox(kind, j, small) {
+    var applied = kind === "applied";
+    var on = applied ? isApplied(j.id) : isOut(j.id);
+    var busy = applied ? pending[j.id] : pendingOut[j.id];
+    var id = (applied ? "ap-" : "no-") + j.id + (small ? "-s" : "");
+    var cb = h("input", { type: "checkbox", id: id, disabled: !S.canWrite || !!busy,
+      "aria-label": small ? (applied ? "Applied: " : "Not interested: ") + str(j.title) : null,
+      onchange: function (e) { (applied ? toggleApplied : toggleOut)(j.id, e.target.checked); } });
+    cb.checked = on;
+    return h("div", { class: "tick" + (applied ? "" : " no") }, [cb, small ? null : h("label", { for: id, text: applied ? "Applied" : "Not interested" })]);
+  }
+
+  function roleChips(j, compact) {
+    var chips = [];
+    if (j.week === latestWeek()) chips.push(h("span", { class: "chip new", text: "New this week" }));
+    if (j.mba) chips.push(h("span", { class: "chip mba", text: "MBA role" }));
+    if (!compact && str(j.mode)) chips.push(h("span", { class: "chip", text: j.mode }));
+    if (AUTH_FLAG[j.authFlag] && (!compact || j.authFlag !== "unstated"))
+      chips.push(h("span", { class: j.authFlag === "sponsors" ? "chip done" : "chip flag", text: AUTH_FLAG[j.authFlag] }));
+    if (isApplied(j.id)) { var st = S.status[j.id]; chips.push(h("span", { class: "chip done", text: st && st.at ? "Applied " + fmtDate(st.at) : "Applied" })); }
+    if (isOut(j.id)) chips.push(h("span", { class: "chip outc", text: "Not interested" }));
+    if (str(j.closedNote)) chips.push(h("span", { class: "chip flag", text: "May be closed" }));
+    return chips;
+  }
+
+  function roleCard(j) {
+    var link = httpsUrl(j.link);
+    var facts = h("dl", { class: "facts" });
+    [["Location", j.location], ["Work authorisation", j.auth], ["Closes", j.closes], ["Posted pay", j.pay], ["Posted", (postedInfo(j) || {}).full], ["Status", j.closedNote]].forEach(function (f) {
+      if (!str(f[1])) return;
+      facts.appendChild(h("dt", { text: f[0] }));
+      facts.appendChild(h("dd", { text: f[1] }));
+    });
+    var chips = roleChips(j, false);
+    return h("article", { class: "role" + (isApplied(j.id) ? " applied" : "") + (isOut(j.id) ? " out" : "") }, [
+      h("div", { class: "ticks" }, [tickBox("applied", j), tickBox("out", j)]),
+      h("div", { class: "role-body" }, [
+        h("div", { class: "role-top" }, [
+          h("h3", null, [link ? h("a", { href: link, target: "_blank", rel: "noopener", text: str(j.title) }) : str(j.title)]),
+          h("div", { class: "byline", text: [str(j.company), str(j.fn)].filter(Boolean).join(" · ") })
+        ]),
+        chips.length ? h("div", { class: "chips" }, chips) : null,
+        str(j.summary) ? h("p", { class: "summary", text: j.summary }) : null,
+        facts,
+        str(j.caveat) ? h("p", { class: "caveat", text: j.caveat }) : null,
+        link ? h("a", { class: "open-link", href: link, target: "_blank", rel: "noopener", text: "Open the posting" }) : null
+      ])
+    ]);
+  }
+
+  function summaryRow(j, showInd) {
+    var link = httpsUrl(j.link);
+    var meta = [h("span", { text: str(j.company) }), h("span", { text: str(j.location) })];
+    if (showInd) meta.push(h("span", { text: isUK(j) ? "UK" : (INDUSTRIES.filter(function (i) { return i.group === industryOf(j); })[0] || {}).short || industryOf(j) }));
+    var pi = postedInfo(j);
+    if (pi) meta.push(h("span", { class: "num", title: pi.full, text: pi.short }));
+    roleChips(j, true).forEach(function (c) { meta.push(c); });
+    return h("li", { class: "srow" + (isOut(j.id) ? " out" : "") }, [
+      tickBox("applied", j, true), tickBox("out", j, true),
+      h("div", { class: "srow-main" }, [
+        link ? h("a", { class: "t", href: link, target: "_blank", rel: "noopener", text: str(j.title) }) : h("span", { class: "t", text: str(j.title) }),
+        h("div", { class: "srow-meta" }, meta)
+      ])
+    ]);
+  }
+
+  function loadingOrOff() {
+    if (S.phase === "loading") return [mast("Recruitment Scrape"), empty("Loading your roles", "One moment.")];
+    if (S.phase === "off") return [mast("Recruitment Scrape"), empty("Roles are not available in this view", "Open this page signed in to Claude to see your roles and save your ticks.")];
+    return null;
+  }
+
+  function renderSummary() {
+    var lo = loadingOrOff(); if (lo) return lo;
+    var all = pool(function () { return true; });
+    var shown = visible(all);
+    var out = [mast("Summary", "Every role across all industries and the UK, by tier. Open an industry for full details.")];
+    out.push(h("div", { class: "tally" }, [
+      h("div", null, [h("span", { class: "num", text: String(shown.length) }), h("span", { class: "label", text: "roles" })]),
+      h("div", null, [h("span", { class: "num", text: String(byTier(shown, "mba").length) }), h("span", { class: "label", text: "MBA 2027" })]),
+      h("div", null, [h("span", { class: "num", text: String(byTier(shown, "priority").length) }), h("span", { class: "label", text: "priority" })]),
+      h("div", null, [h("span", { class: "num", text: String(all.filter(function (j) { return isApplied(j.id); }).length) }), h("span", { class: "label", text: "applied" })]),
+      h("div", null, [h("span", { class: "num", text: String(all.filter(function (j) { return isOut(j.id); }).length) }), h("span", { class: "label", text: "not interested" })])
+    ]));
+    out.push(toolbar(all, function () { return true; }));
+    notices().forEach(function (n) { out.push(n); });
+    TIERS.forEach(function (t) {
+      var list = sortJobs(byTier(shown, t.id));
+      var block = [h("h2", null, [h("span", { text: t.name }), h("span", { class: "num label", text: String(list.length) })])];
+      if (!list.length) block.push(empty("Nothing here", "No roles in this tier for this selection."));
+      else {
+        block.push(h("p", { class: "legend", text: "First box: applied. Second box: not interested." }));
+        block.push(h("ul", { class: "slist" }, list.map(function (j) { return summaryRow(j, true); })));
+      }
+      out.push(h("section", { class: "tier-block" }, block));
+    });
+    if (S.weeks.length) {
+      out.push(h("section", { class: "tier-block" }, [h("h2", { text: "Weekly runs" }), h("div", { class: "weeklog" }, S.weeks.map(function (w, i) {
+        var n = S.jobs.filter(function (j) { return j.week === w.id; }).length;
+        var sites = Array.isArray(w.sites) ? w.sites.filter(function (s) { return typeof s === "string"; }).join(", ") : "";
+        var d = h("details", null, [
+          h("summary", null, [h("span", { text: "Week of " + fmtDate(w.date || w.id, true) }), h("span", { class: "num label", text: n + " roles" + (sites ? " · " + sites : "") })]),
+          str(w.note) ? h("p", { text: w.note }) : null
+        ]);
+        if (i === 0) d.open = true;
+        return d;
+      }))]));
+    }
+    return out;
+  }
+
+  function renderTiered(title, sub, filter, emptyBody) {
+    var lo = loadingOrOff(); if (lo) return lo;
+    var all = pool(filter);
+    var out = [mast(title, sub)];
+    out.push(toolbar(all, filter));
+    out.push(h("div", { class: "tabs", role: "tablist", "aria-label": "Tiers" }, TIERS.map(function (t) {
+      return h("button", { class: "tab", type: "button", role: "tab", id: "tab-" + t.id, "aria-selected": String(S.view.tier === t.id),
+        onclick: function () { var v = Object.assign({}, S.view); v.tier = t.id; go(v, true); } },
+        [h("span", { text: t.name }), h("span", { class: "num", text: String(visible(byTier(all, t.id)).length) })]);
+    })));
+    var tier = TIERS.filter(function (t) { return t.id === S.view.tier; })[0] || TIERS[0];
+    out.push(h("p", { class: "tier-note", text: tier.note }));
+    notices().forEach(function (n) { out.push(n); });
+    var list = sortJobs(visible(byTier(all, tier.id)));
+    if (!list.length) out.push(empty("Nothing in " + tier.name.toLowerCase() + " here", emptyBody));
+    else out.push(h("section", { class: "roles", role: "tabpanel", "aria-labelledby": "tab-" + tier.id }, list.map(roleCard)));
+    return out;
+  }
+
+  function renderIndustry() {
+    var ind = INDUSTRIES.filter(function (i) { return i.id === S.view.ind; })[0] || INDUSTRIES[0];
+    return renderTiered(ind.name, "US roles in " + ind.name.toLowerCase() + ", by tier.",
+      function (j) { return !isUK(j) && industryOf(j) === ind.group; },
+      S.week === "all" ? "No role has met the bar for this list yet." : "No role met the bar for this list that week.");
+  }
+  function renderUK() {
+    return renderTiered("UK", "Roles based in the UK, across every industry, by tier.", isUK,
+      "UK roles are collected from the next Monday run onward.");
+  }
+
+  function renderSkipped() {
+    var lo = loadingOrOff(); if (lo) return lo;
+    var out = [mast("Skipped", "Roles each Monday run looked at and left out, with the reason. Use it to check whether a role was missed or rejected.")];
+    var weeks = S.weeks.filter(function (w) { return S.skipped.some(function (x) { return x.week === w.id; }); });
+    var cur = weeks.some(function (w) { return w.id === S.week; }) ? S.week : "all";
+    out.push(h("div", { class: "tabs weektabs", role: "tablist", "aria-label": "Weeks" }, [{ id: "all", name: "All weeks" }].concat(weeks.map(function (w) {
+      return { id: w.id, name: "Week of " + fmtDate(w.date || w.id) };
+    })).map(function (t) {
+      return h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(cur === t.id),
+        onclick: function () { S.week = t.id; render(); } },
+        [h("span", { text: t.name }), h("span", { class: "num", text: String(S.skipped.filter(function (x) { return t.id === "all" || x.week === t.id; }).length) })]);
+    })));
+    var q = h("input", { type: "search", id: "skip-q", placeholder: "Search company, title or reason", value: S.skipQ,
+      oninput: function (e) { S.skipQ = e.target.value; render(); } });
+    out.push(h("div", { class: "toolbar" }, [h("label", { for: "skip-q" }, ["Find", q])]));
+    var needle = S.skipQ.trim().toLowerCase();
+    var list = S.skipped.filter(function (x) {
+      if (cur !== "all" && x.week !== cur) return false;
+      if (!needle) return true;
+      return [x.company, x.title, x.reason, x.location].some(function (v) { return str(v).toLowerCase().indexOf(needle) >= 0; });
+    }).sort(function (a, b) { return str(b.week).localeCompare(str(a.week)) || str(a.company).localeCompare(str(b.company)) || str(a.title).localeCompare(str(b.title)); });
+    if (!S.skipped.length) { out.push(empty("Nothing logged yet", "From the next Monday run, every role the run looks at and leaves out is listed here with its reason.")); return out; }
+    if (!list.length) { out.push(empty("No matches", "Try another search or week.")); return out; }
+    out.push(h("ul", { class: "slist" }, list.slice(0, 500).map(function (x) {
+      var link = httpsUrl(x.link);
+      var meta = [h("span", { text: str(x.company) }), str(x.location) ? h("span", { text: x.location }) : null, h("span", { text: "Checked " + fmtDate(x.week) })];
+      if (str(x.posted)) meta.push(h("span", { text: "Posted " + fmtDate(x.posted) }));
+      return h("li", { class: "srow skip" }, [h("div", { class: "srow-main" }, [
+        link ? h("a", { class: "t", href: link, target: "_blank", rel: "noopener", text: str(x.title) }) : h("span", { class: "t", text: str(x.title) }),
+        h("div", { class: "srow-meta" }, meta),
+        str(x.reason) ? h("div", { class: "skip-reason", text: x.reason }) : null
+      ])]);
+    })));
+    if (list.length > 500) out.push(h("p", { class: "hint", text: "Showing the first 500. Search to narrow it down." }));
+    return out;
+  }
+
+  function byGroup(items) {
+    var names = GROUPS.slice(), map = {};
+    items.forEach(function (it) { var g = str(it.group) || "Other"; if (names.indexOf(g) < 0) names.push(g); (map[g] = map[g] || []).push(it); });
+    return names.filter(function (g) { return map[g]; }).map(function (g) { return { name: g, items: map[g] }; });
+  }
+  function isPicked(id) { var p = S.picks[id]; return !!(p && p.add); }
+
+  function renderCompanies() {
+    var out = [mast("Companies", "The career sites the Monday run checks, and suggested companies you can add to it.")];
+    if (S.phase === "loading") { out.push(empty("Loading companies", "Your company list and the suggested additions appear here.")); return out; }
+    if (S.phase === "off") { out.push(empty("Companies are not available in this view", "Open this page signed in to Claude to see your company list.")); return out; }
+    var yours = (S.lists.yours || []).filter(function (x) { return x && typeof x === "object"; });
+    var sug = (S.lists.suggested || []).filter(function (x) { return x && typeof x === "object"; });
+    var tab = S.view.tab === "suggested" ? "suggested" : "yours";
+    out.push(h("div", { class: "tabs", role: "tablist", "aria-label": "Company lists" }, [["yours", "Your list", yours.length], ["suggested", "Suggested", sug.length]].map(function (t) {
+      return h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(tab === t[0]),
+        onclick: function () { go({ page: "companies", tab: t[0] }, true); } }, [h("span", { text: t[1] }), h("span", { class: "num", text: String(t[2]) })]);
+    })));
+    notices().forEach(function (n) { out.push(n); });
+
+    if (tab === "yours") {
+      if (!yours.length) { out.push(empty("No companies yet", "Your company list will appear here once it is loaded.")); return out; }
+      var issues = yours.filter(function (c) { return c.status && c.status !== "ok" && c.status !== "parent"; });
+      out.push(h("div", { class: "co-tools" }, [
+        h("p", { text: (yours.length - issues.length) + " of " + yours.length + " career sites found and readable. " + issues.length + " need attention." }),
+        h("button", { class: "toggle", type: "button", id: "only-issues", "aria-pressed": String(S.onlyIssues), text: S.onlyIssues ? "Show all companies" : "Show only the " + issues.length + " needing attention",
+          onclick: function () { S.onlyIssues = !S.onlyIssues; render(); } })
+      ]));
+      byGroup(S.onlyIssues ? issues : yours).forEach(function (g) {
+        var list = h("ul", { class: "co-list" }), lastSub = null;
+        g.items.forEach(function (c) {
+          if (str(c.sub) && c.sub !== lastSub) list.appendChild(h("li", { class: "co-sub label", text: c.sub }));
+          lastSub = str(c.sub) ? c.sub : lastSub;
+          var url = httpsUrl(c.url), flag = SITE_STATUS[c.status];
+          list.appendChild(h("li", { class: "co" }, [
+            h("div", { class: "co-name" }, [url ? h("a", { href: url, target: "_blank", rel: "noopener", text: str(c.name) }) : h("span", { text: str(c.name) }),
+              c.local ? h("span", { class: "chip local", text: "NY area" }) : null]),
+            h("div", { class: "co-note" }, [flag ? h("span", { class: "chip" + (c.status === "parent" ? "" : " flag"), text: flag }) : null, str(c.note) ? h("span", { text: c.note }) : null])
+          ]));
+        });
+        out.push(h("section", { class: "group" }, [h("h2", null, [h("span", { text: g.name }), h("span", { class: "num label", text: String(g.items.length) })]), list]));
+      });
+      return out;
+    }
+
+    if (!sug.length) { out.push(empty("No suggestions yet", "Suggested companies will appear here.")); return out; }
+    var added = sug.filter(function (c) { return isPicked(c.id); }).length;
+    out.push(h("div", { class: "co-tools" }, [h("p", { text: "Tick a company to add it to the Monday run. " + added + " of " + sug.length + " added." })]));
+    byGroup(sug).forEach(function (g) {
+      var list = h("ul", { class: "co-list" });
+      g.items.forEach(function (c) {
+        var cbId = "pick-" + c.id, url = httpsUrl(c.url);
+        var cb = h("input", { type: "checkbox", id: cbId, "aria-label": "Add " + str(c.name) + " to the Monday run", disabled: !S.canWrite || !!pendingPick[c.id],
+          onchange: function (e) { togglePick(c.id, e.target.checked); } });
+        cb.checked = isPicked(c.id);
+        list.appendChild(h("li", { class: "co pick" }, [
+          h("span", { class: "tick sm" }, [cb]),
+          h("div", { class: "co-name" }, [url ? h("a", { href: url, target: "_blank", rel: "noopener", text: str(c.name) }) : h("label", { for: cbId, text: str(c.name) }),
+            c.local ? h("span", { class: "chip local", text: "NY area" }) : null]),
+          h("div", { class: "co-note" }, [h("span", { text: [str(c.base), str(c.why)].filter(Boolean).join(". ") })])
+        ]));
+      });
+      out.push(h("section", { class: "group" }, [h("h2", null, [h("span", { text: g.name }), h("span", { class: "num label", text: String(g.items.length) })]), list]));
+    });
+    return out;
+  }
+
+  function render() {
+    var focusId = document.activeElement && document.activeElement.id;
+    var v = S.view.page;
+    var nodes = v === "skipped" ? renderSkipped() : v === "ind" ? renderIndustry() : v === "uk" ? renderUK() : v === "companies" ? renderCompanies() : renderSummary();
+    app.replaceChildren.apply(app, [nav()].concat(nodes));
+    if (focusId) { var el = document.getElementById(focusId); if (el && !el.disabled) { try { el.focus({ preventScroll: true }); } catch (e) {} } }
+  }
+
+  function failMsg(err) {
+    if (err && err.code === "invalid_argument") { S.canWrite = false; return "You have view-only access, so that tick was not saved."; }
+    return "That tick was not saved. Check your connection and try again.";
+  }
+  function writeTick(coll, store, busy, id, body) {
+    if (!db || busy[id]) { render(); return; }
+    var prev = store[id];
+    busy[id] = true; store[id] = body; S.notice = ""; render();
+    db.collection(coll).doc(id).set(body).then(function () { delete busy[id]; render(); }, function (err) {
+      delete busy[id];
+      if (prev) store[id] = prev; else delete store[id];
+      S.notice = failMsg(err); render();
+    });
+  }
+  function toggleApplied(id, checked) {
+    writeTick("status", S.status, pending, id, checked ? { applied: true, at: new Date().toISOString() } : { applied: false });
+  }
+  function toggleOut(id, checked) {
+    writeTick("dismissed", S.out, pendingOut, id, checked ? { out: true, at: new Date().toISOString() } : { out: false });
+    if (checked && !S.showOut) S.notice = "Marked not interested and hidden. Use “Show not interested” to see or undo it.";
+  }
+  function togglePick(id, checked) { writeTick("picks", S.picks, pendingPick, id, { add: !!checked }); }
+
+  function rows(snap) { return snap.docs.map(function (d) { var o = Object.assign({}, d.data() || {}); o.id = d.id; return o; }); }
+  function mapSnap(snap, store, busy) {
+    var m = {};
+    snap.docs.forEach(function (d) { m[d.id] = busy[d.id] && store[d.id] ? store[d.id] : (d.data() || {}); });
+    Object.keys(busy).forEach(function (id) { if (!m[id] && store[id]) m[id] = store[id]; });
+    return m;
+  }
+
+  async function start() {
+    var c = window.claude;
+    if (!c || typeof c.use !== "function") { S.phase = "off"; render(); return; }
+    var got = await Promise.all([c.use("db"), c.use("user")]);
+    db = got[0];
+    var user = got[1];
+    if (!db) { S.phase = "off"; render(); return; }
+    if (user) { try { if ((await user.can("data.write")) === false) S.canWrite = false; } catch (e) {} }
+
+    var seen = { weeks: false, jobs: false };
+    function arrived(k) { seen[k] = true; if (seen.weeks && seen.jobs) S.phase = "ready"; render(); }
+    function dead() { if (S.phase === "loading") { S.phase = "off"; render(); } }
+
+    db.collection("weeks").onSnapshot(function (snap) {
+      S.weeks = rows(snap).sort(function (a, b) { return str(b.date || b.id).localeCompare(str(a.date || a.id)); });
+      if (S.week !== "all" && !S.weeks.some(function (w) { return w.id === S.week; })) S.week = "all";
+      arrived("weeks");
+    }, dead);
+    db.collection("jobs").onSnapshot(function (snap) { S.jobs = rows(snap); arrived("jobs"); }, dead);
+    db.collection("lists").onSnapshot(function (snap) {
+      var m = {};
+      snap.docs.forEach(function (d) { var x = d.data() || {}; m[d.id] = Array.isArray(x.items) ? x.items : []; });
+      S.lists = m; render();
+    }, function () {});
+    db.collection("picks").onSnapshot(function (snap) { S.picks = mapSnap(snap, S.picks, pendingPick); render(); }, function () {});
+    db.collection("status").onSnapshot(function (snap) { S.status = mapSnap(snap, S.status, pending); render(); }, function () {});
+    db.collection("skipped").onSnapshot(function (snap) { S.skipped = rows(snap); render(); }, function () {});
+    db.collection("dismissed").onSnapshot(function (snap) { S.out = mapSnap(snap, S.out, pendingOut); render(); }, function () {});
+  }
+
+  render();
+  start();
+})();
+</script>
+
+</body></html>
