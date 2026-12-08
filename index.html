@@ -212,6 +212,58 @@ button, select { font: inherit; color: inherit; cursor: pointer; }
     ["Kraft", "Retail and consumer goods"]
   ];
 
+  // Sample data used when the page runs outside Claude (for example on GitHub Pages).
+  function isoDaysAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); }
+  var SAMPLE_WEEK = (function () { var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+  var SAMPLE = {
+    weeks: [{ id: SAMPLE_WEEK, date: SAMPLE_WEEK, sites: ["Sample run"], note: "Sample data for this demo. Companies and roles are fictional." }],
+    jobs: [
+      { id: "j1", week: SAMPLE_WEEK, tier: "mba", mba: true, industry: "Tech", title: "MBA Associate, Strategy & Operations", company: "Northwind Labs", fn: "Strategy & Operations",
+        location: "New York, NY", mode: "Hybrid", auth: "Sponsorship available for this role", authFlag: "sponsors", pay: "$165,000 to $185,000", closes: "Rolling",
+        posted: isoDaysAgo(3), summary: "Join a small team that runs planning, pricing and launch operations for a fast-growing software product. Starts summer 2027.", link: "https://example.com/careers/northwind-mba" },
+      { id: "j2", week: SAMPLE_WEEK, tier: "priority", industry: "Retail and consumer goods", title: "Senior Program Manager, Supply Chain Transformation", company: "Harbor & Pine", fn: "Program Management",
+        location: "Boston, MA", mode: "On-site", auth: "Not stated on the posting", authFlag: "unstated", pay: "$140,000 to $160,000",
+        posted: isoDaysAgo(6), summary: "Lead a multi-year program to modernise distribution centres, coordinating vendors, operations and finance.", caveat: "Asks for 5+ years of program experience.", link: "https://example.com/careers/harbor-pine-pgm" },
+      { id: "j3", week: SAMPLE_WEEK, tier: "nonpriority", industry: "Automotive", title: "Business Operations Manager, EV Charging", company: "Velo Motors", fn: "Business Operations",
+        location: "Detroit, MI", mode: "Hybrid", auth: "Must be authorised to work in the US", authFlag: "restricted",
+        posted: isoDaysAgo(9), summary: "Own the operating cadence for the charging network: KPIs, quarterly planning and partner reviews.", link: "https://example.com/careers/velo-bizops" },
+      { id: "j4", week: SAMPLE_WEEK, tier: "stretch", industry: "Tennis", title: "Director, Event Strategy", company: "Baseline Tennis Group", fn: "Strategy",
+        location: "New York, NY", mode: "On-site", auth: "Not stated on the posting", authFlag: "unstated",
+        posted: isoDaysAgo(12), summary: "Shape the commercial strategy for a portfolio of professional tournaments, from sponsorship to fan experience.", caveat: "Senior role; a reach on years of experience.", link: "https://example.com/careers/baseline-strategy" },
+      { id: "j5", week: SAMPLE_WEEK, tier: "priority", industry: "Entertainment", region: "UK", title: "Strategy Manager, Streaming", company: "Kestrel Media", fn: "Strategy",
+        location: "London, UK", mode: "Hybrid", auth: "Right to work in the UK required", authFlag: "restricted", pay: "£75,000 to £85,000",
+        posted: isoDaysAgo(4), summary: "Support the leadership team on subscriber growth, content investment and partnership decisions.", link: "https://example.com/careers/kestrel-strategy" }
+    ],
+    status: [{ id: "j3", applied: true, at: isoDaysAgo(2) }],
+    dismissed: [],
+    picks: [],
+    skipped: [{ id: "k1", week: SAMPLE_WEEK, company: "Velo Motors", title: "Senior Battery Cell Engineer", location: "Detroit, MI", reason: "Technical engineering role, outside the target functions.", link: "https://example.com/careers/velo-battery" }],
+    lists: [
+      { id: "yours", items: [
+        { name: "Northwind Labs", group: "Tech", status: "ok", url: "https://example.com/northwind", local: true },
+        { name: "Harbor & Pine", group: "Retail and consumer goods", status: "ok", url: "https://example.com/harbor-pine" },
+        { name: "Velo Motors", group: "Automotive", status: "browser", url: "https://example.com/velo", note: "Careers page loads roles with scripts." },
+        { name: "Baseline Tennis Group", group: "Tennis", status: "ok", url: "https://example.com/baseline", local: true },
+        { name: "Kestrel Media", group: "Entertainment", status: "ok", url: "https://example.com/kestrel" }
+      ] },
+      { id: "suggested", items: [
+        { id: "s1", name: "Courtside Apparel", group: "Apparel", base: "Portland, OR", why: "Performance tennis apparel brand with a strategy team", url: "https://example.com/courtside" }
+      ] }
+    ]
+  };
+  function sampleDb(data) {
+    return { collection: function (name) {
+      return {
+        onSnapshot: function (cb) {
+          var docs = (data[name] || []).map(function (o) { var d = Object.assign({}, o); delete d.id; return { id: o.id, data: function () { return d; } }; });
+          setTimeout(function () { cb({ docs: docs }); }, 0);
+          return function () {};
+        },
+        doc: function () { return { set: function () { return Promise.resolve(); } }; }
+      };
+    } };
+  }
+
   var app = document.getElementById("app");
   var db = null;
   var pending = {}, pendingOut = {}, pendingPick = {};
@@ -363,6 +415,7 @@ button, select { font: inherit; color: inherit; cursor: pointer; }
   }
   function notices() {
     var out = [];
+    if (S.sample) out.push(h("div", { class: "notice", text: "Demo version with sample roles. The real tracker runs inside Claude, and ticks here are not saved." }));
     if (S.notice) out.push(h("div", { class: "notice", role: "status", text: S.notice }));
     if (!S.canWrite && !S.notice) out.push(h("div", { class: "notice", text: "You have view-only access, so ticks cannot be changed here." }));
     return out;
@@ -654,11 +707,14 @@ button, select { font: inherit; color: inherit; cursor: pointer; }
 
   async function start() {
     var c = window.claude;
-    if (!c || typeof c.use !== "function") { S.phase = "off"; render(); return; }
-    var got = await Promise.all([c.use("db"), c.use("user")]);
-    db = got[0];
-    var user = got[1];
-    if (!db) { S.phase = "off"; render(); return; }
+    var user = null;
+    if (!c || typeof c.use !== "function") { db = sampleDb(SAMPLE); S.sample = true; }
+    else {
+      var got = await Promise.all([c.use("db"), c.use("user")]);
+      db = got[0];
+      user = got[1];
+      if (!db) { S.phase = "off"; render(); return; }
+    }
     if (user) { try { if ((await user.can("data.write")) === false) S.canWrite = false; } catch (e) {} }
 
     var seen = { weeks: false, jobs: false };
